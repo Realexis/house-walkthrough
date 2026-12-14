@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Home walk-through</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161a22'/%3E%3Cpath d='M8 17 16 9l8 8v7H8z' fill='%23d9b77e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./viewer.css">
@@ -34,10 +34,12 @@
   <div class="side-head"><span class="eyebrow">Sun</span><span class="sun-read" id="sunRead"></span></div>
   <label class="row"><span>Time</span><input type="range" id="sunTime" min="5" max="20.5" step="0.25" value="16"><b id="sunTimeV"></b></label>
   <label class="row"><span>Month</span><input type="range" id="sunMonth" min="1" max="12" step="1" value="6"><b id="sunMonthV"></b></label>
+  <label class="row phone-only"><span>Explode</span><input type="range" id="explode2" min="0" max="1" step="0.01" value="0"><b></b></label>
 </aside>
 
 <section class="glass views-pop ui" id="viewsPop" hidden></section>
 <div class="hint ui" id="hint"></div>
+<div class="joy ui" id="joy" aria-label="Move"><i id="joyKnob"></i></div>
 
 <div class="glass dock ui">
   <button class="home-btn" id="togHome" title="See the whole house again (H)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>Home</button>
@@ -56,6 +58,7 @@
   <button class="tog on" id="togLabels" title="Room names">Names</button>
   <button class="tog on" id="togBeams" title="Timber beams">Beams</button>
   <button class="tog" id="togXray" title="See through the walls">X-ray</button>
+  <button class="tog more" id="togSide" title="Sun and colours">⋯</button>
   <label class="explode" title="Pull the floors apart"><span>Explode</span><input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
 </div>
 

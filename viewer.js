@@ -9,6 +9,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const Q = new URLSearchParams(location.search);
 if (Q.get('ui') === '0') document.body.classList.add('no-ui');
 const $ = id => document.getElementById(id);
+const TOUCH = matchMedia('(pointer: coarse)').matches || Q.get('touch') === '1';
+if (TOUCH) document.body.classList.add('touch');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // model frame (x east, y north, z up) -> three (x, y up, z south)
 const P = (a) => new THREE.Vector3(a[0], a[2], -a[1]);
@@ -37,7 +39,7 @@ const THEMES = {
 // ------------------------------------------------------------------ renderer / scene
 const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -70,7 +72,7 @@ const hemi = new THREE.HemisphereLight('#f3f1ec', '#b9ad98', 1.1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3e0', 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 200 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
@@ -175,7 +177,7 @@ function setExplode(e) {
   if (S.mode === 'orbit') { orbit.target.y += dy; camera.position.y += dy; }
   for (const o of S.groups) o.position.y = e * EXPLODE_GAP * (EXPLODE_RANK[o.userData.level] ?? 0);
   for (const L of S.labelEls) L.p.copy(L.p0).setY(L.p0.y + e * EXPLODE_GAP * (EXPLODE_RANK[L.r.level] ?? 0));
-  $('explode').value = e;
+  $('explode').value = e; $('explode2').value = e;
   applyVisibility();
 }
 
@@ -233,9 +235,10 @@ function blocked(from, dir, dist) {
 }
 function walkStep(dt) {
   const k = S.keys;
-  const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-  const s = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-  const speed = (k.has('ShiftLeft') || k.has('ShiftRight') ? 3.6 : 1.5) * dt;
+  let f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+  let s = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+  let speed = (k.has('ShiftLeft') || k.has('ShiftRight') ? 3.6 : 1.5) * dt;
+  if (JOY.on) { f = -JOY.y; s = JOY.x; speed = 2.4 * Math.min(1, Math.hypot(JOY.x, JOY.y)) * dt; }
   const fwd = new THREE.Vector3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   const right = new THREE.Vector3(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
   let mv = fwd.multiplyScalar(f).add(right.multiplyScalar(s));
@@ -263,16 +266,29 @@ function walkStep(dt) {
   pos.y = S.feet + EYE;
   camera.rotation.set(S.pitch, S.yaw, 0);
 }
+// touch joystick (phones): left thumb moves, drag anywhere else to look
+const JOY = { on: false, x: 0, y: 0, id: null };
+{
+  const pad = $('joy'), knob = $('joyKnob');
+  const at = e => { const r = pad.getBoundingClientRect(), R = r.width / 2;
+    let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    JOY.x = x; JOY.y = y; knob.style.transform = `translate(${x * R * 0.55}px,${y * R * 0.55}px)`; };
+  pad.addEventListener('pointerdown', e => { JOY.on = true; JOY.id = e.pointerId; at(e); e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} });
+  pad.addEventListener('pointermove', e => { if (JOY.on && e.pointerId === JOY.id) at(e); });
+  const stop = e => { if (e.pointerId !== JOY.id) return; JOY.on = false; JOY.x = JOY.y = 0; knob.style.transform = ''; };
+  pad.addEventListener('pointerup', stop); pad.addEventListener('pointercancel', stop);
+}
 // mouse look: drag, or double-click to lock the pointer (Esc to free it)
 let drag = null;
-renderer.domElement.addEventListener('pointerdown', e => { if (S.mode === 'walk') { drag = { x: e.clientX, y: e.clientY }; renderer.domElement.setPointerCapture(e.pointerId); } });
-renderer.domElement.addEventListener('pointerup', () => { drag = null; });
+renderer.domElement.addEventListener('pointerdown', e => { if (S.mode === 'walk' && !drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} } });
+const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
+renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', endDrag);
 renderer.domElement.addEventListener('dblclick', () => { if (S.mode === 'walk' && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock(); });
 addEventListener('pointermove', e => {
   if (S.mode !== 'walk') return;
   let dx = 0, dy = 0;
   if (document.pointerLockElement === renderer.domElement) { dx = e.movementX; dy = e.movementY; }
-  else if (drag) { dx = e.clientX - drag.x; dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; }
+  else if (drag && e.pointerId === drag.id) { const k = e.pointerType === 'touch' ? 1.6 : 1; dx = (e.clientX - drag.x) * k; dy = (e.clientY - drag.y) * k; drag.x = e.clientX; drag.y = e.clientY; }
   else return;
   S.yaw -= dx * 0.0032; S.pitch = clamp(S.pitch - dy * 0.0032, -1.35, 1.35);
 });
@@ -294,6 +310,7 @@ function setMode(m, keepView) {
   S.mode = m;
   for (const b of $('modeSeg').children) b.classList.toggle('on', b.dataset.mode === m);
   orbit.enabled = m === 'orbit';
+  document.body.classList.toggle('walking', m === 'walk');
   if (m === 'walk') {
     if (!keepView) {
       // drop in at the eye height, where the orbit camera looks (or the main floor centre)
@@ -317,6 +334,7 @@ function setMode(m, keepView) {
   applyVisibility(); setHint();
 }
 function setHint() {
+  if (TOUCH) { $('hint').innerHTML = S.mode === 'walk' ? 'Left thumb: move · drag the screen: look around' : 'One finger: turn · two fingers: zoom and move'; return; }
   $('hint').innerHTML = S.mode === 'walk'
     ? '<kbd>W A S D</kbd> move · drag to look · <kbd>Shift</kbd> run · <kbd>Q</kbd> <kbd>E</kbd> views · <kbd>H</kbd> home'
     : 'Drag to turn · scroll to zoom · <kbd>W</kbd> walk · <kbd>Q</kbd> <kbd>E</kbd> views · <kbd>H</kbd> home';
@@ -327,7 +345,8 @@ function home(instant) {
   S.level = 'RF';
   if (S.explode > 0.01) setExplode(0);
   setMode('orbit', true);
-  const t1 = S.center.clone().setY(1), p1 = S.center.clone().add(new THREE.Vector3(-30, 27, 36));
+  const t1 = S.center.clone().setY(1), far = camera.aspect < 1 ? Math.min(2.2, 1.25 / camera.aspect) : 1;   // tall phone screens: step back
+  const p1 = S.center.clone().add(new THREE.Vector3(-30, 27, 36).multiplyScalar(far));
   if (instant) { camera.fov = 40; camera.updateProjectionMatrix(); orbit.target.copy(t1); camera.position.copy(p1); }
   else S.tween = { p0: camera.position.clone(), t0: orbit.target.clone(), f0: camera.fov, p1, t1, f1: 40, s: performance.now(), d: 1100 };
   orbit.update(); applyVisibility();
@@ -473,7 +492,8 @@ $('togLabels').onclick = e => { S.labels = !S.labels; e.currentTarget.classList.
 $('togBeams').onclick = e => { S.beams = !S.beams; e.currentTarget.classList.toggle('on', S.beams); applyVisibility(); };
 $('togHome').onclick = () => home();
 $('togXray').onclick = () => setXray(!S.xray);
-$('explode').oninput = e => setExplode(+e.target.value);
+$('togSide').onclick = () => document.body.classList.toggle('show-side');
+$('explode').oninput = $('explode2').oninput = e => setExplode(+e.target.value);
 orbit.addEventListener('start', () => { S.tween = null; if (S.cam) { S.cam = null; markCam(); updateWhere(); } });
 
 addEventListener('resize', () => {

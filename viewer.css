@@ -120,10 +120,44 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 
 @media (max-width:1400px){ #togBeams{display:none} .tour-name{min-width:150px} .explode input{width:64px} }
 @media (max-width:1100px){ .explode{display:none} }
-@media (max-width:860px){
-  .brand{padding:10px 14px}.brand-name{font-size:22px}
-  .levels{top:auto;bottom:86px;left:10px;flex-direction:row}
-  .levels button{min-width:0;padding:6px 9px}.levels button small{display:none}
-  .side{display:none}.mini{width:130px;height:130px;bottom:140px;left:10px}
-  .tour-name{min-width:110px}.home-btn{padding:9px}.dock .tog{padding:8px 8px}
+/* joystick + phone extras (hidden on desktop) */
+.joy{position:fixed;left:24px;bottom:150px;width:120px;height:120px;border-radius:50%;background:rgba(18,21,28,.35);border:1px solid rgba(255,255,255,.25);
+  backdrop-filter:blur(6px);display:none;place-items:center;touch-action:none;z-index:4}
+.joy i{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#e6c890,#c79d5e);box-shadow:0 4px 14px rgba(0,0,0,.3);transition:transform .05s}
+body.touch.walking .joy{display:grid}
+.phone-only{display:none!important}
+.more{display:none;font-size:18px;line-height:1;padding:4px 12px 10px}
+#stage canvas{touch-action:none}
+
+@media (max-width:860px), (pointer:coarse) and (max-height:500px){
+  .brand{top:max(10px,env(safe-area-inset-top));left:10px;padding:9px 14px 9px;min-width:0}
+  .brand .eyebrow{display:none}.brand-name{font-size:19px;margin:0}.brand-sub{font-size:11px;margin-top:2px}
+  .levels{top:auto;bottom:calc(114px + env(safe-area-inset-bottom));left:10px;right:10px;flex-direction:row;overflow-x:auto;scrollbar-width:none;border-radius:14px;padding:4px}
+  .levels button{min-width:0;flex:1 0 auto;padding:7px 10px;align-items:center;border-radius:10px}
+  .levels button small{display:none}.levels button b{font-size:12px}
+  .mini{top:max(10px,env(safe-area-inset-top));right:10px;left:auto;bottom:auto;width:118px;height:118px;border-radius:14px}
+  .mlv{font-size:10px}
+  .dock{left:10px;right:10px;transform:none;bottom:calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;border-radius:20px;gap:4px 2px;padding:6px}
+  .dock .sep{display:none}
+  .home-btn{padding:0;width:40px;height:40px;justify-content:center;font-size:0;gap:0}
+  .home-btn svg{width:18px;height:18px}
+  .seg button{padding:8px 10px;font-size:12.5px;gap:5px}
+  .tour{order:5;width:100%;justify-content:space-between}
+  .tour-name{flex:1;min-width:0;font-size:14px}
+  .tour-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ico{width:40px;height:38px}
+  #togBeams{display:none}
+  .explode{display:none}
+  .more{display:block}
+  .side .phone-only{display:grid!important}
+  .tog{padding:9px 8px;font-size:12px}
+  .side{display:none;top:auto;right:10px;left:10px;width:auto;bottom:calc(166px + env(safe-area-inset-bottom))}
+  body.show-side .side{display:block}
+  .views-pop{left:10px;right:10px;transform:none;width:auto;bottom:calc(114px + env(safe-area-inset-bottom));max-height:55vh}
+  .vgrid{grid-template-columns:repeat(2,1fr)}
+  .hint{bottom:calc(166px + env(safe-area-inset-bottom));white-space:normal;text-align:center;max-width:86vw;font-size:11.5px}
+  body.show-side .hint,body.pop .hint{opacity:0}
+  .joy{bottom:calc(176px + env(safe-area-inset-bottom));left:18px}
+  .lbl{font-size:11.5px;padding:4px 9px}
 }
+body.pop .joy,body.show-side .joy{display:none!important}
